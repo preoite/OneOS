@@ -1,0 +1,48 @@
+name: Build OneOS a52q (OxygenOS 16)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, a52q ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Apply a52q UN1CA & OxygenOS 16 patchkit (if patch script present)
+        run: |
+          if [ -f patch-oneos-a52q.py ]; then
+            python3 patch-oneos-a52q.py .
+          fi
+
+      - name: Run core model unit tests
+        working-directory: app-android
+        run: ./gradlew :core:model:test --no-daemon
+
+      - name: Stage guest_manager.apk
+        run: bash scripts/build-guest-manager.sh --debug
+
+      - name: Build OneOS Full APK for a52q (s25)
+        working-directory: app-android
+        run: ./gradlew :app:assembleFullDebug -Poneos.series=s25 --no-daemon
+
+      - name: Upload OneOS a52q APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OneOS-a52q-oxygen16-debug
+          path: app-android/app/build/outputs/apk/full/debug/*.apk
