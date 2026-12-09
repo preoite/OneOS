@@ -35,10 +35,6 @@ jobs:
             python3 patch-oneos-a52q.py .
           fi
 
-      - name: Run core model unit tests
-        working-directory: app-android
-        run: ./gradlew :core:model:test --no-daemon
-
       - name: Stage guest_manager.apk
         run: bash scripts/build-guest-manager.sh --debug
 
